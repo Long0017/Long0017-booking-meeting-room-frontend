@@ -114,7 +114,7 @@ function fmtDate(dt) { const d=dayjs(dt).tz(TZ); return `${d.format('D')} ${laoM
 const showForm   = ref(false)
 const formRef    = ref(null)
 const submitting = ref(false)
-const emptyForm  = () => ({ employee_id:'', department:'', title:'', date:today.format('YYYY-MM-DD'), start_time:'09:00', end_time:'10:00', attendees_count:1, notes:'', cancel_code:'' })
+const emptyForm  = () => ({ employee_id:'', department:'', title:'', date:today.format('YYYY-MM-DD'), start_time:'09:00', end_time:'10:00', attendees_count:1, phone:'', notes:'', cancel_code:'' })
 const form = ref(emptyForm())
 
 const rules = {
@@ -145,7 +145,7 @@ async function submitForm() {
   if (!e.isAfter(s)) { ElMessage.error('ເວລາສິ້ນສຸດຕ້ອງຫຼາຍກວ່າເວລາເລີ່ມຕົ້ນ'); return }
   submitting.value = true
   try {
-    await createBooking({ room_id:1, employee_id:f.employee_id, department:f.department, title:f.title, start_time:s.toISOString(), end_time:e.toISOString(), attendees_count:f.attendees_count, notes:f.notes, cancel_code:f.cancel_code })
+    await createBooking({ room_id:1, employee_id:f.employee_id, department:f.department, title:f.title, start_time:s.toISOString(), end_time:e.toISOString(), attendees_count:f.attendees_count, phone:f.phone, notes:f.notes, cancel_code:f.cancel_code })
     ElMessage.success('ຈອງຫ້ອງປະຊຸມສໍາເລັດ!')
     showForm.value = false
     await loadBookings()
@@ -499,6 +499,9 @@ watch(weekStart, () => { initSelectedDay(); loadBookings() })
             <span class="text-slate-500 text-sm">ທ່ານ</span>
           </div>
         </el-form-item>
+        <el-form-item label="ເບີໂທຕິດຕໍ່">
+          <el-input v-model="form.phone" placeholder="ຕົວຢ່າງ 020 xxxx xxxx (ບໍ່ບັງຄັບ)" clearable />
+        </el-form-item>
         <el-form-item label="ໝາຍເຫດ">
           <el-input v-model="form.notes" type="textarea" :rows="2"
                     placeholder="ຕົວຢ່າງ ຕ້ອງການໂປຣເຈັກເຕີ (ບໍ່ບັງຄັບ)" />
@@ -536,6 +539,9 @@ watch(weekStart, () => { initSelectedDay(); loadBookings() })
             <span class="font-semibold text-blue-600">{{ fmt(selected.end_time) }}</span>
           </el-descriptions-item>
           <el-descriptions-item label="ຈໍານວນ">{{ selected.attendees_count }} ທ່ານ</el-descriptions-item>
+          <el-descriptions-item v-if="selected.phone" label="ເບີໂທຕິດຕໍ່">
+            <a :href="`tel:${selected.phone}`" class="text-blue-600 font-medium">{{ selected.phone }}</a>
+          </el-descriptions-item>
           <el-descriptions-item v-if="selected.notes" label="ໝາຍເຫດ">{{ selected.notes }}</el-descriptions-item>
         </el-descriptions>
 
