@@ -114,16 +114,20 @@ function fmtDate(dt) { const d=dayjs(dt).tz(TZ); return `${d.format('D')} ${laoM
 const showForm   = ref(false)
 const formRef    = ref(null)
 const submitting = ref(false)
-const emptyForm  = () => ({ employee_id:'', department:'', title:'', date:today.format('YYYY-MM-DD'), start_time:'09:00', end_time:'10:00', attendees_count:1, notes:'' })
+const emptyForm  = () => ({ employee_id:'', department:'', title:'', date:today.format('YYYY-MM-DD'), start_time:'09:00', end_time:'10:00', attendees_count:1, notes:'', cancel_code:'' })
 const form = ref(emptyForm())
 
 const rules = {
-  employee_id: [{ required:true, message:'ກະລຸນາໃສ່ລະຫັດພະນັກງານ',  trigger:'blur'   }],
-  department:  [{ required:true, message:'ກະລຸນາເລືອກພະແນກ/ຝ່າຍ',    trigger:'change' }],
-  title:       [{ required:true, message:'ກະລຸນາໃສ່ຊື່ກອງປະຊຸມ',      trigger:'blur'   }],
-  date:        [{ required:true, message:'ກະລຸນາເລືອກວັນທີ',           trigger:'change' }],
-  start_time:  [{ required:true, message:'ກະລຸນາເລືອກເວລາເລີ່ມ',      trigger:'change' }],
-  end_time:    [{ required:true, message:'ກະລຸນາເລືອກເວລາສິ້ນສຸດ',    trigger:'change' }],
+  employee_id:  [{ required:true, message:'ກະລຸນາໃສ່ລະຫັດພະນັກງານ',  trigger:'blur'   }],
+  department:   [{ required:true, message:'ກະລຸນາເລືອກພະແນກ/ຝ່າຍ',    trigger:'change' }],
+  title:        [{ required:true, message:'ກະລຸນາໃສ່ຊື່ກອງປະຊຸມ',      trigger:'blur'   }],
+  date:         [{ required:true, message:'ກະລຸນາເລືອກວັນທີ',           trigger:'change' }],
+  start_time:   [{ required:true, message:'ກະລຸນາເລືອກເວລາເລີ່ມ',      trigger:'change' }],
+  end_time:     [{ required:true, message:'ກະລຸນາເລືອກເວລາສິ້ນສຸດ',    trigger:'change' }],
+  cancel_code:  [
+    { required:true, message:'ກະລຸນາໃສ່ລະຫັດຢືນຢັນ', trigger:'blur' },
+    { min:4, message:'ລະຫັດຢືນຢັນຕ້ອງມີຢ່າງໜ້ອຍ 4 ຕົວ', trigger:'blur' },
+  ],
 }
 
 function openNewBooking() { form.value = emptyForm(); showForm.value = true }
@@ -141,7 +145,7 @@ async function submitForm() {
   if (!e.isAfter(s)) { ElMessage.error('ເວລາສິ້ນສຸດຕ້ອງຫຼາຍກວ່າເວລາເລີ່ມຕົ້ນ'); return }
   submitting.value = true
   try {
-    await createBooking({ room_id:1, employee_id:f.employee_id, department:f.department, title:f.title, start_time:s.toISOString(), end_time:e.toISOString(), attendees_count:f.attendees_count, notes:f.notes })
+    await createBooking({ room_id:1, employee_id:f.employee_id, department:f.department, title:f.title, start_time:s.toISOString(), end_time:e.toISOString(), attendees_count:f.attendees_count, notes:f.notes, cancel_code:f.cancel_code })
     ElMessage.success('ຈອງຫ້ອງປະຊຸມສໍາເລັດ!')
     showForm.value = false
     await loadBookings()
@@ -153,14 +157,14 @@ async function submitForm() {
 // ── Booking detail / cancel ───────────────────────────────────────
 const showDetail  = ref(false)
 const selected    = ref(null)
-const cancelEmpId = ref('')
+const cancelCode = ref('')
 const cancelling  = ref(false)
-function openDetail(b) { selected.value=b; cancelEmpId.value=''; showDetail.value=true }
+function openDetail(b) { selected.value=b; cancelCode.value=''; showDetail.value=true }
 async function submitCancel() {
-  if (!cancelEmpId.value.trim()) { ElMessage.error('ກະລຸນາໃສ່ລະຫັດພະນັກງານ'); return }
+  if (!cancelCode.value.trim()) { ElMessage.error('ກະລຸນາໃສ່ລະຫັດຢືນຢັນ'); return }
   cancelling.value = true
   try {
-    await cancelBooking(selected.value.id, cancelEmpId.value.trim())
+    await cancelBooking(selected.value.id, cancelCode.value.trim())
     ElMessage.success('ຍົກເລີກການຈອງສໍາເລັດ')
     showDetail.value = false
     await loadBookings()
@@ -499,6 +503,12 @@ watch(weekStart, () => { initSelectedDay(); loadBookings() })
           <el-input v-model="form.notes" type="textarea" :rows="2"
                     placeholder="ຕົວຢ່າງ ຕ້ອງການໂປຣເຈັກເຕີ (ບໍ່ບັງຄັບ)" />
         </el-form-item>
+        <el-divider />
+        <el-form-item label="ລະຫັດຢືນຢັນ" prop="cancel_code">
+          <el-input v-model="form.cancel_code" placeholder="ຕັ້ງລະຫັດ 4-8 ຕົວ ສຳລັບຍົກເລີກ"
+                    maxlength="8" show-word-limit clearable />
+          <div class="text-xs text-slate-400 mt-1">ຈຳລະຫັດນີ້ໄວ້ — ຕ້ອງໃຊ້ເມື່ອຍົກເລີກການຈອງ</div>
+        </el-form-item>
       </el-form>
       <template #footer>
         <div class="flex justify-end gap-3">
@@ -532,10 +542,10 @@ watch(weekStart, () => { initSelectedDay(); loadBookings() })
         <div class="mt-5 p-4 bg-red-50 rounded-xl border border-red-100">
           <p class="text-xs font-semibold text-red-600 mb-3 flex items-center gap-1.5">
             <el-icon class="text-red-500"><Warning /></el-icon>
-            ຍົກເລີກການຈອງ — ໃສ່ລະຫັດພະນັກງານຜູ້ຈອງເພື່ອຢືນຢັນ
+            ຍົກເລີກການຈອງ — ໃສ່ລະຫັດຢືນຢັນທີ່ຕັ້ງໄວ້ຕອນຈອງ
           </p>
           <div class="flex gap-2">
-            <el-input v-model="cancelEmpId" placeholder="ລະຫັດພະນັກງານ" class="flex-1" clearable />
+            <el-input v-model="cancelCode" placeholder="ລະຫັດຢືນຢັນ" class="flex-1" clearable />
             <el-button type="danger" :loading="cancelling" @click="submitCancel"
                        class="!rounded-xl !font-bold !px-4">
               ຍົກເລີກ

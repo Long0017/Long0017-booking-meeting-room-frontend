@@ -8,8 +8,8 @@ export function createBooking(data) {
   return api.post('/bookings', data).then(r => r.data)
 }
 
-export function cancelBooking(id, employeeId) {
-  return api.put(`/bookings/${id}/cancel`, { employee_id: employeeId }).then(r => r.data)
+export function cancelBooking(id, cancelCode) {
+  return api.put(`/bookings/${id}/cancel`, { cancel_code: cancelCode }).then(r => r.data)
 }
 
 export function getRooms() {
